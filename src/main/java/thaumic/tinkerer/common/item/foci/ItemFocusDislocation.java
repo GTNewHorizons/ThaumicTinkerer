@@ -14,6 +14,7 @@ package thaumic.tinkerer.common.item.foci;
 import java.util.ArrayList;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockDoor;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
@@ -84,6 +85,7 @@ public class ItemFocusDislocation extends ItemModFocus {
         for (String blacklistedBlock : ConfigHandler.blockBlacklist) {
             if (currentBlock.equals(blacklistedBlock)) return false;
         }
+        if (block instanceof BlockDoor) return false;
         return true;
     }
 
