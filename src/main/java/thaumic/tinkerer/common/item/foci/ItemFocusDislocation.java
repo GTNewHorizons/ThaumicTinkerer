@@ -82,10 +82,10 @@ public class ItemFocusDislocation extends ItemModFocus {
 
     private static boolean isBlockAllowed(Block block) {
         String currentBlock = Block.blockRegistry.getNameForObject(block);
+        if (block instanceof BlockDoor) return false;
         for (String blacklistedBlock : ConfigHandler.blockBlacklist) {
             if (currentBlock.equals(blacklistedBlock)) return false;
         }
-        if (block instanceof BlockDoor) return false;
         return true;
     }
 
