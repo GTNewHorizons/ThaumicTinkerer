@@ -97,9 +97,12 @@ public final class SoulHeartClientHandler {
 
     @SideOnly(Side.CLIENT)
     public static void renderHUD(ScaledResolution resolution, EntityPlayer player, ItemStack stack) {
+        renderHUD(resolution, player, clientPlayerHP);
+    }
 
+    @SideOnly(Side.CLIENT)
+    public static void renderHUD(ScaledResolution resolution, EntityPlayer player, int soulHearts) {
         Minecraft mc = Minecraft.getMinecraft();
-        mc.renderEngine.bindTexture(heartsResource);
         int x = resolution.getScaledWidth() / 2 + 10;
         int y = resolution.getScaledHeight() - ConfigHandler.soulHeartHeight;
         if (player.getAir() < 300) {
@@ -108,8 +111,8 @@ public final class SoulHeartClientHandler {
 
         mc.renderEngine.bindTexture(heartsResource);
         int it = 0;
-        for (int i = 0; i < clientPlayerHP; i++) {
-            boolean half = i == clientPlayerHP - 1 && clientPlayerHP % 2 != 0;
+        for (int i = 0; i < soulHearts; i++) {
+            boolean half = i == soulHearts - 1 && soulHearts % 2 != 0;
             if (half || i % 2 == 0) {
                 renderHeart(x + it * 8, y, !half);
                 it++;

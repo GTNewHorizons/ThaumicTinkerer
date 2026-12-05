@@ -165,14 +165,9 @@ public final class DashboardHud {
         Minecraft.getMinecraft().fontRenderer.drawStringWithShadow(getToolModeText(), bounds.x, bounds.y, TEXT_COLOR);
     }
 
-    /** The real drawing, with sample soul hearts for the moment. */
+    /** The real drawing, with sample soul hearts. */
     private static void drawSoulHeartsPreview() {
-        int realHp = SoulHeartClientHandler.clientPlayerHP;
-        SoulHeartClientHandler.clientPlayerHP = SAMPLE_SOUL_HP;
-        try {
-            SoulHeartClientHandler.renderHUD(HudRegistry.getResolution(), Minecraft.getMinecraft().thePlayer, null);
-        } finally {
-            SoulHeartClientHandler.clientPlayerHP = realHp;
-        }
+        SoulHeartClientHandler
+                .renderHUD(HudRegistry.getResolution(), Minecraft.getMinecraft().thePlayer, SAMPLE_SOUL_HP);
     }
 }
