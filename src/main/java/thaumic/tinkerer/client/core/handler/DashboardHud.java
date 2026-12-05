@@ -136,9 +136,11 @@ public final class DashboardHud {
         FontRenderer font = Minecraft.getMinecraft().fontRenderer;
         boolean unicode = font.getUnicodeFlag();
         font.setUnicodeFlag(true);
-        int width = font.getStringWidth(text);
-        font.setUnicodeFlag(unicode);
-        return width;
+        try {
+            return font.getStringWidth(text);
+        } finally {
+            font.setUnicodeFlag(unicode);
+        }
     }
 
     /** Like the real one: a chest in the box, the text in the small font beside it. */
@@ -151,8 +153,11 @@ public final class DashboardHud {
         Gui.drawRect(bounds.x, bounds.y, x + ITEM_SIZE, y + ITEM_SIZE, BOX_COLOR);
         boolean unicode = font.getUnicodeFlag();
         font.setUnicodeFlag(true);
-        HUDHandler.drawTextRow(font, StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip"), x, y);
-        font.setUnicodeFlag(unicode);
+        try {
+            HUDHandler.drawTextRow(font, StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip"), x, y);
+        } finally {
+            font.setUnicodeFlag(unicode);
+        }
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         RenderHelper.enableGUIStandardItemLighting();
         RENDER_ITEM.renderItemIntoGUI(font, mc.renderEngine, new ItemStack(Blocks.chest), x, y);
