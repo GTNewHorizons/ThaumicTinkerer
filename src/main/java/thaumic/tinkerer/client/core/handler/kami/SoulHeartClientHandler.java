@@ -82,11 +82,16 @@ public final class SoulHeartClientHandler {
      */
     @SubscribeEvent
     public void onDrawScreenPost(RenderGameOverlayEvent.Post event) {
+        Minecraft mc = Minecraft.getMinecraft();
         if (event.type == RenderGameOverlayEvent.ElementType.ALL && LoadedMods.dashboardLoaded
                 && clientPlayerHP > 0
+                && mc.playerController.shouldDrawHUD()
                 && DashboardHud.beginSoulHearts(event.resolution)) {
-            renderHUD(event.resolution, Minecraft.getMinecraft().thePlayer, null);
-            DashboardHud.endRender();
+            try {
+                renderHUD(event.resolution, mc.thePlayer, null);
+            } finally {
+                DashboardHud.endRender();
+            }
         }
     }
 
