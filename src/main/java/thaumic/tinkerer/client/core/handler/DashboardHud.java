@@ -55,6 +55,8 @@ public final class DashboardHud {
 
     private static final RenderItem RENDER_ITEM = new RenderItem();
 
+    private static boolean dislocationExtraShown;
+
     private DashboardHud() {}
 
     /** The tool mode text and soul hearts only exist with Kami turned on. */
@@ -77,7 +79,8 @@ public final class DashboardHud {
 
     // False means the player hid the element, so skip drawing it and do not call endRender()
 
-    public static boolean beginDislocationFocus(ScaledResolution resolution) {
+    public static boolean beginDislocationFocus(ScaledResolution resolution, boolean extraContents) {
+        dislocationExtraShown = extraContents;
         return HudRegistry.beginRender(DISLOCATION_FOCUS, resolution);
     }
 
@@ -93,10 +96,18 @@ public final class DashboardHud {
         HudRegistry.endRender();
     }
 
-    /** Next to Thaumcraft's wand dial: the block's icon, with the text in the small font beside it. */
+    /**
+     * Next to Thaumcraft's wand dial: the block's icon, with the text in the small font beside it, as wide as the wider
+     * line.
+     */
     private static HudBounds getDislocationBounds(int screenWidth, int screenHeight) {
         int y = Config.dialBottom ? screenHeight - 70 : 50;
         int textWidth = getSmallTextWidth(StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip"));
+        if (dislocationExtraShown && DISLOCATION_FOCUS.isCurrentlyShowing()) {
+            textWidth = Math.max(
+                    textWidth,
+                    getSmallTextWidth(StatCollector.translateToLocal("ttmisc.focusDislocation.tooltipExtra")));
+        }
         return new HudBounds(TEXT_PADDING - 1, y - 1, ITEM_SIZE + 1 + textWidth + TEXT_PADDING, ITEM_SIZE + 1);
     }
 
@@ -135,14 +146,12 @@ public final class DashboardHud {
         HudBounds bounds = getDislocationBounds(screenWidth, screenHeight);
         Minecraft mc = Minecraft.getMinecraft();
         FontRenderer font = mc.fontRenderer;
-        String text = StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip");
         int x = bounds.x + 1;
         int y = bounds.y + 1;
         Gui.drawRect(bounds.x, bounds.y, x + ITEM_SIZE, y + ITEM_SIZE, BOX_COLOR);
-        Gui.drawRect(x + ITEM_SIZE, y, bounds.getRight(), y + 9, BOX_COLOR);
         boolean unicode = font.getUnicodeFlag();
         font.setUnicodeFlag(true);
-        font.drawStringWithShadow(text, x + ITEM_SIZE + 2, y, TEXT_COLOR);
+        HUDHandler.drawTextRow(font, StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip"), x, y);
         font.setUnicodeFlag(unicode);
         GL11.glEnable(GL12.GL_RESCALE_NORMAL);
         RenderHelper.enableGUIStandardItemLighting();

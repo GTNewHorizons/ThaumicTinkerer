@@ -50,26 +50,32 @@ public final class HUDHandler {
 
                 if (focus != null && focus instanceof ItemFocusDislocation) {
                     ItemStack pickedBlock = ((ItemFocusDislocation) focus).getPickedBlock(item);
-                    if (pickedBlock != null
-                            && (!LoadedMods.dashboardLoaded || DashboardHud.beginDislocationFocus(event.resolution))) {
+                    if (pickedBlock == null) {
+                        return;
+                    }
+                    NBTTagCompound cmp = ((ItemFocusDislocation) focus).getStackTileEntity(item);
+                    boolean extraContents = cmp != null && !cmp.hasNoTags();
+                    if (LoadedMods.dashboardLoaded
+                            && !DashboardHud.beginDislocationFocus(event.resolution, extraContents)) {
+                        return;
+                    }
+                    FontRenderer font = ClientHelper.fontRenderer();
+                    boolean unicode = font.getUnicodeFlag();
+                    try {
                         Gui.drawRect(xpos - 1, ypos - 1, xpos + 18, ypos + 18, 0x66000000);
 
-                        FontRenderer font = ClientHelper.fontRenderer();
-                        boolean unicode = font.getUnicodeFlag();
                         font.setUnicodeFlag(true);
-                        String name = StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip");
-                        int strLength = font.getStringWidth(name);
-
-                        Gui.drawRect(xpos + 18, ypos, xpos + 18 + strLength + 4, ypos + 9, 0x66000000);
-                        font.drawStringWithShadow(name, xpos + 20, ypos, 0xFFAA00);
-
-                        NBTTagCompound cmp = ((ItemFocusDislocation) focus).getStackTileEntity(item);
-                        if (cmp != null && !cmp.hasNoTags()) {
-                            String content = StatCollector.translateToLocal("ttmisc.focusDislocation.tooltipExtra");
-                            font.getStringWidth(content);
-
-                            Gui.drawRect(xpos + 18, ypos + 9, xpos + 18 + strLength + 4, ypos + 18, 0x66000000);
-                            font.drawStringWithShadow(content, xpos + 20, ypos + 9, 0xFFAA00);
+                        drawTextRow(
+                                font,
+                                StatCollector.translateToLocal("ttmisc.focusDislocation.tooltip"),
+                                xpos,
+                                ypos);
+                        if (extraContents) {
+                            drawTextRow(
+                                    font,
+                                    StatCollector.translateToLocal("ttmisc.focusDislocation.tooltipExtra"),
+                                    xpos,
+                                    ypos + 9);
                         }
 
                         if (new ItemStack(((ItemBlock) pickedBlock.getItem()).field_150939_a).getItem() != null)
@@ -88,11 +94,18 @@ public final class HUDHandler {
                                         xpos,
                                         ypos);
                         }
+                    } finally {
                         font.setUnicodeFlag(unicode);
                         if (LoadedMods.dashboardLoaded) DashboardHud.endRender();
                     }
                 }
             }
         }
+    }
+
+    /** A line of text right of the block's box, on a background as wide as the text. */
+    static void drawTextRow(FontRenderer font, String text, int xpos, int y) {
+        Gui.drawRect(xpos + 18, y, xpos + 18 + font.getStringWidth(text) + 4, y + 9, 0x66000000);
+        font.drawStringWithShadow(text, xpos + 20, y, 0xFFAA00);
     }
 }
