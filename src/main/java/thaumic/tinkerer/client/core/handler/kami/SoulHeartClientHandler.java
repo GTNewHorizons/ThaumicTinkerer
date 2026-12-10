@@ -24,7 +24,9 @@ import cpw.mods.fml.common.eventhandler.EventPriority;
 import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
+import thaumic.tinkerer.client.core.handler.DashboardHud;
 import thaumic.tinkerer.client.lib.LibResources;
+import thaumic.tinkerer.common.compat.LoadedMods;
 import thaumic.tinkerer.common.core.handler.ConfigHandler;
 
 public final class SoulHeartClientHandler {
@@ -69,16 +71,38 @@ public final class SoulHeartClientHandler {
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onDrawScreenPre(RenderGameOverlayEvent.Pre event) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (event.type == RenderGameOverlayEvent.ElementType.HEALTH) {
+        if (event.type == RenderGameOverlayEvent.ElementType.HEALTH && !LoadedMods.dashboardLoaded) {
             renderHUD(event.resolution, mc.thePlayer, null);
+        }
+    }
+
+    /**
+     * With Dashboard, the soul hearts are drawn here instead of with the health bar, so they do not move or hide with
+     * it.
+     */
+    @SubscribeEvent
+    public void onDrawScreenPost(RenderGameOverlayEvent.Post event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (event.type == RenderGameOverlayEvent.ElementType.ALL && LoadedMods.dashboardLoaded
+                && clientPlayerHP > 0
+                && mc.playerController.shouldDrawHUD()
+                && DashboardHud.beginSoulHearts(event.resolution)) {
+            try {
+                renderHUD(event.resolution, mc.thePlayer, null);
+            } finally {
+                DashboardHud.endRender();
+            }
         }
     }
 
     @SideOnly(Side.CLIENT)
     public static void renderHUD(ScaledResolution resolution, EntityPlayer player, ItemStack stack) {
+        renderHUD(resolution, player, clientPlayerHP);
+    }
 
+    @SideOnly(Side.CLIENT)
+    public static void renderHUD(ScaledResolution resolution, EntityPlayer player, int soulHearts) {
         Minecraft mc = Minecraft.getMinecraft();
-        mc.renderEngine.bindTexture(heartsResource);
         int x = resolution.getScaledWidth() / 2 + 10;
         int y = resolution.getScaledHeight() - ConfigHandler.soulHeartHeight;
         if (player.getAir() < 300) {
@@ -87,8 +111,8 @@ public final class SoulHeartClientHandler {
 
         mc.renderEngine.bindTexture(heartsResource);
         int it = 0;
-        for (int i = 0; i < clientPlayerHP; i++) {
-            boolean half = i == clientPlayerHP - 1 && clientPlayerHP % 2 != 0;
+        for (int i = 0; i < soulHearts; i++) {
+            boolean half = i == soulHearts - 1 && soulHearts % 2 != 0;
             if (half || i % 2 == 0) {
                 renderHeart(x + it * 8, y, !half);
                 it++;
