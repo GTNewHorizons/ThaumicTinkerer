@@ -26,6 +26,8 @@ import cpw.mods.fml.common.eventhandler.SubscribeEvent;
 import cpw.mods.fml.relauncher.Side;
 import cpw.mods.fml.relauncher.SideOnly;
 import thaumic.tinkerer.client.core.handler.ClientTickHandler;
+import thaumic.tinkerer.client.core.handler.DashboardHud;
+import thaumic.tinkerer.common.compat.LoadedMods;
 
 public final class ToolModeHUDHandler {
 
@@ -37,6 +39,10 @@ public final class ToolModeHUDHandler {
             currentTooltip = tooltip;
             tooltipDisplayTicks = 400;
         }
+    }
+
+    public static String getTooltip() {
+        return currentTooltip;
     }
 
     @SideOnly(Side.CLIENT)
@@ -62,15 +68,19 @@ public final class ToolModeHUDHandler {
 
             if (opacity > 160) opacity = 160;
 
-            if (opacity > 0) {
-                GL11.glPushMatrix();
-                GL11.glEnable(GL11.GL_BLEND);
-                GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-                int color = Color.getHSBColor((float) Math.cos(ClientTickHandler.elapsedTicks / 250D), 0.6F, 1F)
-                        .getRGB();
-                var8.drawStringWithShadow(currentTooltip, tooltipStartX, tooltipStartY, color + (opacity << 24));
-                GL11.glDisable(GL11.GL_BLEND);
-                GL11.glPopMatrix();
+            if (opacity > 0 && (!LoadedMods.dashboardLoaded || DashboardHud.beginToolMode(var5))) {
+                try {
+                    GL11.glPushMatrix();
+                    GL11.glEnable(GL11.GL_BLEND);
+                    GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                    int color = Color.getHSBColor((float) Math.cos(ClientTickHandler.elapsedTicks / 250D), 0.6F, 1F)
+                            .getRGB();
+                    var8.drawStringWithShadow(currentTooltip, tooltipStartX, tooltipStartY, color + (opacity << 24));
+                    GL11.glDisable(GL11.GL_BLEND);
+                    GL11.glPopMatrix();
+                } finally {
+                    if (LoadedMods.dashboardLoaded) DashboardHud.endRender();
+                }
             }
         }
     }
