@@ -38,8 +38,6 @@ public class BlockInfusedFarmland extends BlockFarmland implements ITTinkererBlo
         super();
         setHardness(0.6F);
         setStepSound(soundTypeGravel);
-
-        this.setBlockBounds(0.0F, 0.0F, 0.0F, 1.0F, 1.0F, 1.0F);
     }
 
     @Override
