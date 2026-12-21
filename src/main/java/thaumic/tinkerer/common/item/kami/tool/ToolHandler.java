@@ -71,16 +71,20 @@ public final class ToolHandler {
         return false;
     }
 
+    public static boolean canBreakBedrockAt(World world, int y) {
+        return y >= (world.provider instanceof WorldProviderBedrock ? 2 : 1);
+    }
+
+    public static boolean canCreateBedrockPortalAt(World world, int y) {
+        return ConfigHandler.bedrockDimensionID != 0 && ((world.provider.isSurfaceWorld() && y < 5)
+                || (y > 253 && world.provider instanceof WorldProviderBedrock));
+    }
+
     public static void removeBlocksInIteration(EntityPlayer player, World world, int x, int y, int z, int xs, int ys,
             int zs, int xe, int ye, int ze, Block block, Material[] materialsListing, boolean silk, int fortune) {
-        MovingObjectPosition mop = raytraceFromEntity(player.worldObj, player, false, 4.5d);
-        if (mop == null) return;
-        int sideHit = mop.sideHit;
         for (int x1 = xs; x1 < xe; x1++) {
             for (int y1 = ys; y1 < ye; y1++) {
                 for (int z1 = zs; z1 < ze; z1++) {
-                    Block lock2 = world.getBlock(x1 + x, y1 + y, z1 + z);
-
                     breakExtraBlock(player.worldObj, x1 + x, y1 + y, z1 + z, player, x, y, z, materialsListing);
                 }
             }
@@ -107,12 +111,8 @@ public final class ToolHandler {
         // only effective materials
         if (!block.canHarvestBlock(player, meta) || !isRightMaterial(block.getMaterial(), materialsListing)) return;
 
-        if (block == Blocks.bedrock) {
-            // Ignore top & bottom 2 bedrock layers (Bedrock dimension only)
-            if (y > 253 && world.provider instanceof WorldProviderBedrock) return;
-
-            // Ignore bedrock in all other dimensions
-            if (!(world.provider instanceof WorldProviderBedrock)) return;
+        if (block == Blocks.bedrock && !canBreakBedrockAt(world, y)) {
+            return;
         }
 
         Block refBlock = world.getBlock(refX, refY, refZ);
