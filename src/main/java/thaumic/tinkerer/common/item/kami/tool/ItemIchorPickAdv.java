@@ -18,6 +18,7 @@ import net.minecraft.block.material.Material;
 import net.minecraft.client.renderer.texture.IIconRegister;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -25,6 +26,7 @@ import net.minecraft.util.EnumChatFormatting;
 import net.minecraft.util.IIcon;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.util.ForgeDirection;
 
 import thaumcraft.api.aspects.Aspect;
@@ -36,7 +38,6 @@ import thaumic.tinkerer.client.core.helper.IconHelper;
 import thaumic.tinkerer.common.ThaumicTinkerer;
 import thaumic.tinkerer.common.block.kami.BlockBedrockPortal;
 import thaumic.tinkerer.common.core.handler.ConfigHandler;
-import thaumic.tinkerer.common.dim.WorldProviderBedrock;
 import thaumic.tinkerer.common.item.kami.ItemKamiResource;
 import thaumic.tinkerer.common.lib.LibItemNames;
 import thaumic.tinkerer.common.lib.LibResearch;
@@ -91,33 +92,48 @@ public class ItemIchorPickAdv extends ItemIchorPick implements IAdvancedTool {
         return (p_150897_1_ == Blocks.bedrock) || super.func_150897_b(p_150897_1_);
     }
 
+    public void onBedrockLeftClick(ItemStack stack, int x, int y, int z, int side, EntityPlayer player) {
+        World world = player.worldObj;
+        if (world.isRemote || world.getBlock(x, y, z) != Blocks.bedrock) return;
+
+        if (player.isSneaking() && ToolHandler.canCreateBedrockPortalAt(world, y)) {
+            if (player instanceof EntityPlayerMP mp && ForgeHooks
+                    .onBlockBreakEvent(world, mp.theItemInWorldManager.getGameType(), mp, x, y, z).isCanceled()) {
+                return;
+            }
+            world.setBlock(x, y, z, ThaumicTinkerer.registry.getFirstBlockFromClass(BlockBedrockPortal.class));
+            return;
+        }
+
+        if (!ToolHandler.canBreakBedrockAt(world, y)) return;
+
+        if (player.isSneaking() || ToolHandler.getMode(stack) == 0) {
+            ToolHandler.breakExtraBlock(world, x, y, z, player, x, y, z, ToolHandler.materialsPick);
+            return;
+        }
+
+        breakAOE(stack, world, x, y, z, ForgeDirection.getOrientation(side), player);
+    }
+
     @Override
     public boolean onBlockStartBreak(ItemStack stack, int x, int y, int z, EntityPlayer player) {
         World world = player.worldObj;
         Material mat = world.getBlock(x, y, z).getMaterial();
         if (!ToolHandler.isRightMaterial(mat, ToolHandler.materialsPick)) return false;
 
-        MovingObjectPosition block = ToolHandler.raytraceFromEntity(world, player, true, 4.5);
+        MovingObjectPosition block = ToolHandler.raytraceFromEntity(world, player, false, 4.5);
         if (block == null) return false;
 
-        Block blk = world.getBlock(x, y, z);
+        if (!player.isSneaking()) {
+            breakAOE(stack, world, x, y, z, ForgeDirection.getOrientation(block.sideHit), player);
+        }
+        return false;
+    }
 
-        ForgeDirection direction = ForgeDirection.getOrientation(block.sideHit);
+    private void breakAOE(ItemStack stack, World world, int x, int y, int z, ForgeDirection direction,
+            EntityPlayer player) {
         int fortune = EnchantmentHelper.getFortuneModifier(player);
         boolean silk = EnchantmentHelper.getSilkTouchModifier(player);
-
-        if (player.isSneaking() && ConfigHandler.bedrockDimensionID != 0 && blk == Blocks.bedrock) {
-            // Bedrock -> Portal (Overworld low Y OR Bedrock dimension high Y)
-            if ((world.provider.isSurfaceWorld() && y < 5)
-                    || (y > 253 && world.provider instanceof WorldProviderBedrock)) {
-                world.setBlock(x, y, z, ThaumicTinkerer.registry.getFirstBlockFromClass(BlockBedrockPortal.class));
-            }
-
-            // Bedrock -> Air (Bedrock dimension normal Y)
-            if (y <= 253 && world.provider instanceof WorldProviderBedrock) {
-                world.setBlock(x, y, z, Blocks.air);
-            }
-        }
 
         switch (ToolHandler.getMode(stack)) {
             case 0:
@@ -127,54 +143,49 @@ public class ItemIchorPickAdv extends ItemIchorPick implements IAdvancedTool {
                 boolean doY = direction.offsetY == 0;
                 boolean doZ = direction.offsetZ == 0;
 
-                if (!player.isSneaking()) {
-                    ToolHandler.removeBlocksInIteration(
-                            player,
-                            world,
-                            x,
-                            y,
-                            z,
-                            doX ? -2 : 0,
-                            doY ? -1 : 0,
-                            doZ ? -2 : 0,
-                            doX ? 3 : 1,
-                            doY ? 4 : 1,
-                            doZ ? 3 : 1,
-                            null,
-                            ToolHandler.materialsPick,
-                            silk,
-                            fortune);
-                }
-
+                ToolHandler.removeBlocksInIteration(
+                        player,
+                        world,
+                        x,
+                        y,
+                        z,
+                        doX ? -2 : 0,
+                        doY ? -1 : 0,
+                        doZ ? -2 : 0,
+                        doX ? 3 : 1,
+                        doY ? 4 : 1,
+                        doZ ? 3 : 1,
+                        null,
+                        ToolHandler.materialsPick,
+                        silk,
+                        fortune);
                 break;
             }
             case 2: {
+                final int length = 10; // Includes the targeted block.
                 int xo = -direction.offsetX;
                 int yo = -direction.offsetY;
                 int zo = -direction.offsetZ;
 
-                if (!player.isSneaking()) {
-                    ToolHandler.removeBlocksInIteration(
-                            player,
-                            world,
-                            x,
-                            y,
-                            z,
-                            xo >= 0 ? 0 : -10,
-                            yo >= 0 ? 0 : -10,
-                            zo >= 0 ? 0 : -10,
-                            xo > 0 ? 10 : 1,
-                            yo > 0 ? 10 : 1,
-                            zo > 0 ? 10 : 1,
-                            null,
-                            ToolHandler.materialsPick,
-                            silk,
-                            fortune);
-                }
+                ToolHandler.removeBlocksInIteration(
+                        player,
+                        world,
+                        x,
+                        y,
+                        z,
+                        xo < 0 ? 1 - length : 0,
+                        yo < 0 ? 1 - length : 0,
+                        zo < 0 ? 1 - length : 0,
+                        xo > 0 ? length : 1,
+                        yo > 0 ? length : 1,
+                        zo > 0 ? length : 1,
+                        null,
+                        ToolHandler.materialsPick,
+                        silk,
+                        fortune);
                 break;
             }
         }
-        return false;
     }
 
     @Override

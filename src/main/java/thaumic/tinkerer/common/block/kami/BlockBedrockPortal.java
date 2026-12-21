@@ -141,7 +141,8 @@ public class BlockBedrockPortal extends BlockMod {
                         entity.worldObj.setBlockToAir(par2, i, par4);
                     }
                 }
-                if (entity.worldObj.getBlock(par2, 254, par4) == Blocks.bedrock) {
+                Block ceiling = entity.worldObj.getBlock(par2, 254, par4);
+                if (ceiling == Blocks.bedrock || ceiling == Blocks.stone || ceiling == Blocks.air) {
                     entity.worldObj.setBlock(par2, 254, par4, this);
                 }
                 ((EntityPlayerMP) entity).playerNetServerHandler.setPlayerLocation(par2 + 0.5, 251, par4 + 0.5, 0, 0);
