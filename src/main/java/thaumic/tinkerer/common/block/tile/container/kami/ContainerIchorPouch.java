@@ -28,14 +28,15 @@ public class ContainerIchorPouch extends ContainerPlayerInv {
     EntityPlayer player;
     ItemStack pouch;
     int blockSlot;
+    private boolean unsaved;
 
     public ContainerIchorPouch(EntityPlayer player, ItemStack bag) {
         super(player.inventory);
         pouch = bag;
         this.player = player;
         blockSlot = player.inventory.currentItem + 27 + 13 * 9;
-        for (int y = 0; y < 9; y++) for (int x = 0; x < 13; x++)
-            addSlotToContainer(new SlotNoPouches(inv, y * 13 + x, 12 + x * 18, 8 + y * 18));
+        for (int y = 0; y < 9; y++)
+            for (int x = 0; x < 13; x++) addSlotToContainer(new PouchSlot(inv, y * 13 + x, 12 + x * 18, 8 + y * 18));
         initPlayerInv();
 
         if (!player.worldObj.isRemote) try {
@@ -92,7 +93,8 @@ public class ContainerIchorPouch extends ContainerPlayerInv {
 
     @Override
     public ItemStack slotClick(int par1, int par2, int par3, EntityPlayer par4EntityPlayer) {
-        if (par1 == blockSlot) {
+        // The open pouch has to stay in the hand, so its number key does nothing either
+        if (par1 == blockSlot || par3 == 2 && par2 == getHeldSlot() || !canInteractWith(par4EntityPlayer)) {
             return null;
         }
 
@@ -106,23 +108,47 @@ public class ContainerIchorPouch extends ContainerPlayerInv {
     @Override
     public void onContainerClosed(EntityPlayer par1EntityPlayer) {
         super.onContainerClosed(par1EntityPlayer);
-        if (!player.worldObj.isRemote) {
+        if (unsaved && !player.worldObj.isRemote && hasPouch()) {
             saveInventory();
         }
+    }
+
+    // Not every change is a click, sorting mods move items between slots themselves
+    @Override
+    public void onCraftMatrixChanged(IInventory changed) {
+        unsaved = true;
+    }
+
+    @Override
+    public void detectAndSendChanges() {
+        if (unsaved && !player.worldObj.isRemote && hasPouch()) {
+            saveInventory();
+        }
+        super.detectAndSendChanges();
     }
 
     private void saveInventory() {
         ((ItemFocusPouch) pouch.getItem()).setInventory(pouch, ((InventoryIchorPouch) inv).stackList);
         if (player == null) return;
-        if (player.getHeldItem() != null && player.getHeldItem().isItemEqual(pouch))
-            player.setCurrentItemOrArmor(0, pouch);
-
+        player.inventory.setInventorySlotContents(getHeldSlot(), pouch);
         player.inventory.markDirty();
+        unsaved = false;
+    }
+
+    private int getHeldSlot() {
+        return blockSlot - 27 - 13 * 9;
+    }
+
+    private boolean hasPouch() {
+        ItemStack stack = player.inventory.getStackInSlot(getHeldSlot());
+        // The server swaps the held stack for a copy when the pouch is opened
+        if (stack != null && stack != pouch && ItemStack.areItemStacksEqual(stack, pouch)) pouch = stack;
+        return stack != null && stack == pouch;
     }
 
     @Override
     public boolean canInteractWith(EntityPlayer entityplayer) {
-        return true;
+        return entityplayer.worldObj.isRemote || player.inventory.currentItem == getHeldSlot() && hasPouch();
     }
 
     @Override
@@ -133,6 +159,24 @@ public class ContainerIchorPouch extends ContainerPlayerInv {
     @Override
     public int getInvYStart() {
         return 177;
+    }
+
+    // Nothing goes in or out once the pouch has left its slot, the window only closes on the next tick
+    private class PouchSlot extends SlotNoPouches {
+
+        public PouchSlot(IInventory inventory, int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public ItemStack getStack() {
+            return player.worldObj.isRemote || hasPouch() ? super.getStack() : null;
+        }
+
+        @Override
+        public boolean isItemValid(ItemStack stack) {
+            return (player.worldObj.isRemote || hasPouch()) && super.isItemValid(stack);
+        }
     }
 
     private static class InventoryIchorPouch extends InventoryFocusPouch {
