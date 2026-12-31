@@ -227,7 +227,7 @@ public class GuiEnchanting extends GuiContainer {
 
         if (mx > x && mx <= x + 10 && my > y - size && my <= y) {
             List<String> tooltip = new ArrayList<>();
-            tooltip.add('\u00a7' + aspect.getChatcolor() + aspect.getName());
+            tooltip.add(String.format("&#%06x%s", aspect.getColor(), aspect.getName()));
             tooltip.add(current + "/" + totalCost);
             this.tooltip = tooltip;
         }
