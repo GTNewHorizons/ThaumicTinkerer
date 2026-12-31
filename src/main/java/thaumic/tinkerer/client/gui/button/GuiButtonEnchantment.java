@@ -57,13 +57,12 @@ public class GuiButtonEnchantment extends GuiButton {
             List<String> tooltip = new ArrayList<>();
             tooltip.add(EnumChatFormatting.AQUA + StatCollector.translateToLocal(enchant.getName()));
             for (Aspect aspect : data.aspects.getAspectsSorted()) tooltip.add(
-                    " \u00a7" + aspect.getChatcolor()
-                            + aspect.getName()
-                            + '\u00a7'
-                            + "r x "
-                            + data.aspects.getAmount(aspect)
-                            + " "
-                            + StatCollector.translateToLocal("ttmisc.baseCost"));
+                    String.format(
+                            " &#%06x%s§r x %d %s",
+                            aspect.getColor(),
+                            aspect.getName(),
+                            data.aspects.getAmount(aspect),
+                            StatCollector.translateToLocal("ttmisc.baseCost")));
             if (this instanceof GuiButtonFramedEnchantment && !parent.enchanter.working) tooltip.add(
                     EnumChatFormatting.GRAY + ""
                             + EnumChatFormatting.ITALIC
