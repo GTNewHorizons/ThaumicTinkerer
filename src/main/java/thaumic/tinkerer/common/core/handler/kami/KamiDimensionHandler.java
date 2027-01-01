@@ -14,11 +14,12 @@ public class KamiDimensionHandler {
 
     @SubscribeEvent
     public void onInteract(PlayerInteractEvent event) {
+        if (event.isCanceled() || event.world.isRemote) return;
         if (event.action == PlayerInteractEvent.Action.LEFT_CLICK_BLOCK) {
             ItemStack stack = event.entityPlayer.getCurrentEquippedItem();
-            if (event.entityPlayer.worldObj.getBlock(event.x, event.y, event.z) == Blocks.bedrock) {
-                if (stack != null && stack.getItem() instanceof ItemIchorPickAdv) {
-                    stack.getItem().onBlockStartBreak(stack, event.x, event.y, event.z, event.entityPlayer);
+            if (event.world.getBlock(event.x, event.y, event.z) == Blocks.bedrock) {
+                if (stack != null && stack.getItem() instanceof ItemIchorPickAdv pick) {
+                    pick.onBedrockLeftClick(stack, event.x, event.y, event.z, event.face, event.entityPlayer);
                 }
             }
         }
