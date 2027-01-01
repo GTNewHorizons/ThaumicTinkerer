@@ -250,7 +250,7 @@ public class ItemInfusedSeeds extends ItemSeeds implements ITTinkererItem {
             int par7, float par8, float par9, float par10) {
         if (par7 != 1) {
             return false;
-        } else if (world.getBlock(x, y, z) instanceof BlockFarmland
+        } else if (world.getBlock(x, y, z) instanceof BlockFarmland && world.isAirBlock(x, y + 1, z)
                 && par2EntityPlayer.canPlayerEdit(x, y, z, par7, par1ItemStack)
                 && par2EntityPlayer.canPlayerEdit(x, y + 1, z, par7, par1ItemStack)) {
 
